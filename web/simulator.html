@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Boolean Pigmentation Network Simulator — Raghunath 2015</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-panel: #141b26;
+  --bg-panel-2: #1c2530;
+  --bg-deeper: #0a0e14;
+  --border: #2a3744;
+  --text: #e6edf3;
+  --text-dim: #9aa8b6;
+  --text-faint: #5e6f7e;
+  --accent: #4dd0c7;
+  --accent-2: #6ee0d6;
+  --on: #2dd4bf;
+  --off: #2a3744;
+  --ko: #f43f5e;
+  --forced: #fbbf24;
+  --kerat: #38bdf8;
+  --melan: #818cf8;
+  --env: #fbbf24;
+  --other: #5e9a8f;
+  --phenotype: #a78bfa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: 'Iowan Old Style','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  display: grid;
+  grid-template-columns: 340px 1fr 340px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "header header header" "left main right";
+  height: 100vh;
+}
+header {
+  grid-area: header;
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #1a1310 0%, #140e0b 100%);
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+header h1 {
+  font-family: 'Didot','Bodoni 72','Bodoni MT', serif;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+header h1 em { font-style: italic; color: var(--accent); }
+header .sub {
+  font-size: 11px;
+  color: var(--text-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+header .cite { margin-left: auto; font-size: 11px; color: var(--text-dim); font-style: italic; }
+aside { background: var(--bg-panel); overflow-y: auto; padding: 16px 18px; }
+aside.left { grid-area: left; border-right: 1px solid var(--border); }
+aside.right { grid-area: right; border-left: 1px solid var(--border); }
+main {
+  grid-area: main;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(212,163,115,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(107,74,138,0.08) 0%, transparent 50%),
+    var(--bg);
+  overflow: hidden;
+}
+#graph { width: 100%; height: 100%; cursor: grab; }
+#graph:active { cursor: grabbing; }
+.section-title {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.section-block { margin-bottom: 22px; }
+.help {
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+  font-style: italic;
+  margin-bottom: 10px;
+}
+button {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 7px 12px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+button:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button.primary {
+  background: var(--accent);
+  color: var(--bg-deeper);
+  border-color: var(--accent);
+  font-weight: 600;
+  padding: 10px 16px;
+  font-size: 13px;
+  width: 100%;
+}
+button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+button.danger {
+  background: rgba(230,57,70,0.15);
+  border-color: var(--ko);
+  color: var(--ko);
+}
+button.danger:hover { background: var(--ko); color: var(--bg); }
+button.warn {
+  background: rgba(255,209,102,0.10);
+  border-color: var(--forced);
+  color: var(--forced);
+}
+button.warn:hover { background: var(--forced); color: var(--bg); }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+input[type="text"], select {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 13px;
+  width: 100%;
+}
+input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent); }
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.checkbox-row input { accent-color: var(--accent); }
+.checkbox-row:hover { color: var(--text); }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.legend-swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.legend-ring { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 2.5px solid; background: transparent; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tag {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Courier New', monospace;
+}
+.tag.ko { border-color: var(--ko); color: var(--ko); }
+.tag.forced { border-color: var(--forced); color: var(--forced); }
+.tag .x {
+  cursor: pointer;
+  font-weight: bold;
+  padding-left: 3px;
+  opacity: 0.6;
+}
+.tag .x:hover { opacity: 1; }
+.attractor-display {
+  background: var(--bg-deeper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.attractor-display .key {
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.attractor-display .val {
+  color: var(--accent-2);
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+}
+.phenotype-table { width: 100%; font-size: 12px; }
+.phenotype-table tr { border-bottom: 1px dotted var(--border); }
+.phenotype-table tr:last-child { border: none; }
+.phenotype-table td { padding: 5px 0; vertical-align: middle; }
+.phenotype-table td:first-child { color: var(--text); }
+.phenotype-table td:nth-child(2) { text-align: right; padding-right: 6px; color: var(--text-faint); font-family: 'Courier New', monospace; font-size: 11px; }
+.phenotype-table td:nth-child(3) { width: 50px; text-align: right; }
+.phenotype-table td:nth-child(4) { width: 24px; }
+.status-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-family: 'Iowan Old Style', Georgia, serif;
+  font-weight: 600;
+}
+.status-pill.on { background: rgba(78,205,196,0.15); color: var(--on); border: 1px solid var(--on); }
+.status-pill.off { background: rgba(74,53,48,0.4); color: var(--text-faint); border: 1px solid var(--off); }
+.delta-arrow {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+}
+.delta-arrow.up { color: var(--on); }
+.delta-arrow.down { color: var(--ko); }
+.delta-arrow.same { color: var(--text-faint); }
+#tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(20,14,11,0.95);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 12px;
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.1s;
+  z-index: 100;
+  max-width: 280px;
+  backdrop-filter: blur(4px);
+}
+#tooltip .tt-name { color: var(--accent); font-weight: bold; margin-bottom: 3px; }
+#tooltip .tt-state { font-family: 'Courier New', monospace; }
+.zoom-controls {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+.zoom-controls button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 16px;
+  background: var(--bg-panel);
+}
+.info-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  font-size: 11px;
+  color: var(--text-faint);
+  font-style: italic;
+  z-index: 10;
+  background: rgba(20,14,11,0.6);
+  padding: 6px 10px;
+  border-radius: 3px;
+  backdrop-filter: blur(4px);
+  max-width: 60%;
+}
+.disclaimer {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  line-height: 1.55;
+  font-style: italic;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent);
+  background: rgba(212,163,115,0.04);
+  margin-top: 8px;
+}
+.disclaimer strong { color: var(--text-dim); font-style: normal; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-panel); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+.node-label {
+  font-family: 'Iowan Old Style', Georgia, serif;
+  font-size: 9.5px;
+  fill: var(--text);
+  text-anchor: middle;
+  pointer-events: none;
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg);
+}
+.edge-line { fill: none; }
+.edge-line.activate { stroke: #5e9a8f; stroke-opacity: 0.55; }
+.edge-line.inhibit { stroke: #f43f5e; stroke-opacity: 0.65; stroke-dasharray: 4 3; }
+.edge-line.complex { stroke: #6b7a8f; stroke-opacity: 0.55; stroke-dasharray: 1 3; }
+.edge-line.active-flow { stroke-opacity: 0.95; stroke-width: 2; }
+.edge-line.dim { stroke-opacity: 0.06; }
+.node-circle { transition: opacity 0.2s; }
+.node-circle.dim { opacity: 0.18; }
+.node-label.dim { opacity: 0.12; }
+.node-circle.on-state { filter: drop-shadow(0 0 4px var(--on)); }
+.search-results {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: none;
+}
+.search-results.visible { display: block; }
+.search-result-item {
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  border-bottom: 1px dotted var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.search-result-item:last-child { border: none; }
+.search-result-item:hover { background: var(--bg-panel-2); color: var(--text); }
+.action-prompt {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-style: italic;
+  padding: 6px 0;
+}
+.delta-section {
+  background: rgba(212,163,115,0.04);
+  border: 1px dashed var(--border);
+  padding: 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.delta-section .label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 6px;
+}
+.legend-edge {
+  display: inline-block;
+  width: 30px;
+  height: 0;
+  border-top-width: 2px;
+  border-top-style: solid;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Boolean <em>Pigmentation Network</em> Simulator</h1>
+  <span class="sub">265 nodes · 429 typed edges</span>
+  <span class="cite">Raghunath et al., BMC Res. Notes (2015) · Boolean dynamics</span>
+</header>
+
+<aside class="left">
+  <div class="section-block">
+    <div class="section-title">1 · Set inputs</div>
+    <div class="help">Turn ON receptor or environmental nodes to simulate a stimulus. UV and growth-factor inputs propagate through the network.</div>
+    <div class="btn-row">
+      <button data-input="UVB" class="input-btn">UVB</button>
+      <button data-input="UVA" class="input-btn">UVA</button>
+      <button data-input="alpha_MSH_kerat" class="input-btn">α-MSH</button>
+      <button data-input="HGF_kerat" class="input-btn">HGF</button>
+      <button data-input="WNT5A" class="input-btn">WNT5A</button>
+    </div>
+    <div class="btn-row" style="margin-top: 6px;">
+      <button id="clear-inputs">Clear all inputs</button>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">2 · Perturb nodes</div>
+    <div class="help">Click any node in the graph to choose perturbation. Or search:</div>
+    <input type="text" id="search" placeholder="Search nodes (MITF, TYR, OCA2...)" autocomplete="off">
+    <div class="search-results" id="search-results"></div>
+
+    <div class="tag-list" id="perturbation-list">
+      <span class="action-prompt">No perturbations set.</span>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">3 · Run simulation</div>
+    <button class="primary" id="run">▶ Run simulation</button>
+    <div style="margin-top: 8px;">
+      <label class="checkbox-row"><input type="checkbox" id="async-mode"> Asynchronous update (slower, catches oscillations)</label>
+      <label class="checkbox-row"><input type="checkbox" id="show-flow" checked> Highlight active edges</label>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">Display filter</div>
+    <div class="btn-row">
+      <button data-c="all" class="compartment-btn active">All</button>
+      <button data-c="keratinocyte" class="compartment-btn">Kerat</button>
+      <button data-c="melanocyte" class="compartment-btn">Melan</button>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">Legend</div>
+    <div class="legend-item"><span class="legend-swatch" style="background: var(--on);"></span>ON (active)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background: var(--off);"></span>OFF (inactive)</div>
+    <div class="legend-item"><span class="legend-ring" style="border-color: var(--ko);"></span>Knocked out (clamped 0)</div>
+    <div class="legend-item"><span class="legend-ring" style="border-color: var(--forced);"></span>Forced ON (clamped 1)</div>
+    <div class="legend-item"><span class="legend-ring" style="border-color: var(--phenotype);"></span>Phenotype readout</div>
+    <div style="height: 8px"></div>
+    <div class="legend-item"><span class="legend-edge" style="border-color: #5e9a8f;"></span>Activates</div>
+    <div class="legend-item"><span class="legend-edge" style="border-color: #f43f5e; border-style: dashed;"></span>Inhibits</div>
+    <div class="legend-item"><span class="legend-edge" style="border-color: #6b7a8f; border-style: dotted;"></span>Complex formation</div>
+  </div>
+</aside>
+
+<main>
+  <svg id="graph"></svg>
+  <div id="tooltip"></div>
+  <div class="zoom-controls">
+    <button id="zoom-in">+</button>
+    <button id="zoom-out">−</button>
+    <button id="zoom-reset">⊙</button>
+  </div>
+  <div class="info-bar" id="status-bar">Set inputs and perturbations, then run simulation.</div>
+</main>
+
+<aside class="right">
+  <div class="section-block">
+    <div class="section-title">Simulation status</div>
+    <div class="attractor-display">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+        <span class="key">State</span>
+        <span class="val" id="sim-state">Not run</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+        <span class="key">Attractor</span>
+        <span class="val" id="sim-attractor">—</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="key">Steps to converge</span>
+        <span class="val" id="sim-steps">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">Phenotype readout</div>
+    <div class="help">Final state of biological-process nodes. Compare baseline (inputs only, no perturbation) to perturbed.</div>
+    <table class="phenotype-table" id="phenotype-table">
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">About this simulation</div>
+    <div class="disclaimer">
+      <strong>Update rule:</strong> for each node, score = (# active activators) − (# active inhibitors). Score &gt; 0 → ON; &lt; 0 → OFF; = 0 → hold previous. Complex-formation edges count as activating. Knockouts clamp to 0, forced nodes clamp to 1.
+      <br><br>
+      <strong>Known limitations of this network for this purpose:</strong> the Raghunath network is built around UV-induced acute signalling, not constitutive pigmentation. Several phenotype nodes (e.g. Eumelanin) have redundant upstream paths that bypass canonical bottlenecks like TYR — so single knockouts often fail to abolish output even when biology says they should. This is a property of the underlying network, not a simulator bug. The model is appropriate for exploring signalling cross-talk; quantitative phenotype prediction will require the multi-layer extension.
+    </div>
+  </div>
+</aside>
+
+<script>
+const data = {"nodes":[{"id":"4HNE_kerat","label":"4HNE","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00617819,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ACTH_kerat","label":"ACTH","compartment":"keratinocyte","indegree":1,"outdegree":3,"edgeCount":4,"betweenness":0.00412535,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ACTH_melan","label":"ACTH","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ADCY4_kerat","label":"ADCY4","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.03229059,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ADCY4_melan","label":"ADCY4","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.04939699,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":7},{"id":"AHR:SRC:HSP90AA1_kerat","label":"AHR:SRC:HSP90AA1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00377828,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"AKT1_kerat","label":"AKT1","compartment":"keratinocyte","indegree":1,"outdegree":3,"edgeCount":4,"betweenness":0.00521782,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"AKT1_melan","label":"AKT1","compartment":"melanocyte","indegree":3,"outdegree":9,"edgeCount":12,"betweenness":0.06352732,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":7},{"id":"APAF1:CYCS_kerat","label":"APAF1:CYCS","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01205906,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ATF2_kerat","label":"ATF2","compartment":"keratinocyte","indegree":4,"outdegree":0,"edgeCount":4,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Apoptosis_kerat","label":"Apoptosis","compartment":"keratinocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Apoptosis_melan","label":"Apoptosis","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Arachidonic_Acid_kerat","label":"Arachidonic_Acid","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01432734,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Arachidonic_Acid_melan","label":"Arachidonic_Acid","compartment":"melanocyte","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BAD_kerat","label":"BAD","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00759541,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BAD_melan","label":"BAD","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00349983,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BAK1_kerat","label":"BAK1","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.01353369,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BAX_kerat","label":"BAX","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00624674,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BAX_melan","label":"BAX","compartment":"melanocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.00177152,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BBC3_melan","label":"BBC3","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00023764,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BCL2L1_kerat","label":"BCL2L1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00026645,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BCL2L1_melan","label":"BCL2L1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00171391,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BCL2_kerat","label":"BCL2","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.00137545,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BCL2_melan","label":"BCL2","compartment":"melanocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.00264767,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"BID_kerat","label":"BID","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00317132,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CASP3_kerat","label":"CASP3","compartment":"keratinocyte","indegree":5,"outdegree":4,"edgeCount":9,"betweenness":0.05886104,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CASP8_kerat","label":"CASP8","compartment":"keratinocyte","indegree":5,"outdegree":2,"edgeCount":7,"betweenness":0.01934902,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":9},{"id":"CASP8_melan","label":"CASP8","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CASP9_kerat","label":"CASP9","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.01493238,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CCND1_kerat","label":"CCND1","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00164189,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CCND1_melan","label":"CCND1","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00252045,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDC42_kerat","label":"CDC42","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.02565266,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDH2_melan","label":"CDH2","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDK2_kerat","label":"CDK2","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDK4:CCND1_melan","label":"CDK4:CCND1","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00269328,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDK4_melan","label":"CDK4","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0028085,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDKN1A_kerat","label":"CDKN1A","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.0016563,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CDKN1A_melan","label":"CDKN1A","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00260687,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CFLAR_kerat","label":"CFLAR","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00044648,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CREB1_kerat","label":"CREB1","compartment":"keratinocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.04327823,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CREB1_melan","label":"CREB1","compartment":"melanocyte","indegree":5,"outdegree":3,"edgeCount":8,"betweenness":0.0761451,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":4},{"id":"CSF2RA:JAK1_melan","label":"CSF2RA:JAK1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00910243,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CSF2RA_melan","label":"CSF2RA","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01067231,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CSF2_kerat","label":"CSF2","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01221339,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CTNNB1:LEF1_melan","label":"CTNNB1:LEF1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00266448,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CTNNB1_melan","label":"CTNNB1","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.0038887,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CYCS_kerat","label":"CYCS","compartment":"keratinocyte","indegree":4,"outdegree":3,"edgeCount":7,"betweenness":0.04274614,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"CYCS_melan","label":"CYCS","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00266448,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Calcium_cyt:Calmodulin_melan","label":"Calcium_cyt:Calmodulin","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00426316,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Calcium_cyt_kerat","label":"Calcium_cyt","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.0186499,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Calcium_cyt_melan","label":"Calcium_cyt","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00674041,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Cell_cycle_arrest_kerat","label":"Cell_cycle_arrest","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Cell_cycle_arrest_melan","label":"Cell_cycle_arrest","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Cell_differentiation_kerat","label":"Cell_differentiation","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Cell_proliferation_kerat","label":"Cell_proliferation","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Cell_proliferation_melan","label":"Cell_proliferation","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Cell_survival_kerat","label":"Cell_survival","compartment":"keratinocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Cell_survival_melan","label":"Cell_survival","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Ceramide_kerat","label":"Ceramide","compartment":"keratinocyte","indegree":5,"outdegree":3,"edgeCount":8,"betweenness":0.06445582,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Cysteine_melan","label":"Cysteine","compartment":"melanocyte","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Cysteinyl_DOPA_melan","label":"Cysteinyl_DOPA","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00133944,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DAG_kerat","label":"DAG","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01457947,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DAG_melan","label":"DAG","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.04660683,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DCT_melan","label":"DCT","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00161457,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DFFA_kerat","label":"DFFA","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DFFB:DFFA_kerat","label":"DFFB:DFFA","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00478166,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DFFB_kerat","label":"DFFB","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00496889,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DHICA_melan","label":"DHICA","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00011522,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DHI_melan","label":"DHI","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":8.642e-05,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DNA_Damage_kerat","label":"DNA_Damage","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.01644723,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"DNA_Repair_kerat","label":"DNA_Repair","compartment":"keratinocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"DOPA_melan","label":"DOPA","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00014403,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DOPAchrome_melan","label":"DOPAchrome","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.0038152,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DOPAquinone_melan","label":"DOPAquinone","compartment":"melanocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.01428588,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"DUSP1_kerat","label":"DUSP1","compartment":"keratinocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.05470344,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Dendrite_formation_melan","label":"Dendrite_formation","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"EDN1_kerat","label":"EDN1","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.04743481,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"EDNRB_melan","label":"EDNRB","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.06193821,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"EGFR_kerat","label":"EGFR","compartment":"keratinocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.03106565,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ELK1_kerat","label":"ELK1","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00074893,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ELK1_melan","label":"ELK1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00518493,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"EZR_melan","label":"EZR","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00086415,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Eumelanin_melan","label":"Eumelanin","compartment":"melanocyte","indegree":3,"outdegree":0,"edgeCount":3,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"F10","label":"F10","compartment":"other","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"F2RL1_kerat","label":"F2RL1","compartment":"keratinocyte","indegree":5,"outdegree":2,"edgeCount":7,"betweenness":0.02404293,"isSource":true,"isPhenotype":false,"essential":true,"essentialRank":8},{"id":"F7","label":"F7","compartment":"other","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FAS:FADD_kerat","label":"FAS:FADD","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00687003,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FASLG_kerat","label":"FASLG","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00321178,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FAS_kerat","label":"FAS","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0050409,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FICZ_kerat","label":"FICZ","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00030726,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FOS_kerat","label":"FOS","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.03611939,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FOS_kerat:JUN_kerat","label":"FOS:JUN","compartment":"keratinocyte","indegree":2,"outdegree":10,"edgeCount":12,"betweenness":0.08528514,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FOS_kerat:JUN_melan","label":"FOS:JUN","compartment":"melanocyte","indegree":0,"outdegree":3,"edgeCount":3,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FOS_melan","label":"FOS","compartment":"melanocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"FZD3_melan","label":"FZD3","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00136825,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GAB1:PIK3CA_melan","label":"GAB1:PIK3CA","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.03458215,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GAB1_melan","label":"GAB1","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.03580637,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GADD45A_kerat","label":"GADD45A","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":6.001e-05,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GSH_melan","label":"GSH","compartment":"melanocyte","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GSK3B_kerat","label":"GSK3B","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00229721,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GSK3B_melan","label":"GSK3B","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"GUCY1A2_melan","label":"GUCY1A2","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01210855,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Glutathionyl_DOPA_melan","label":"Glutathionyl_DOPA","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00133944,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"HGF_kerat","label":"HGF","compartment":"keratinocyte","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"HIF1A_kerat","label":"HIF1A","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00213802,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"HIF1A_melan","label":"HIF1A","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00705726,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"HRAS_kerat","label":"HRAS","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00905058,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"HRAS_melan","label":"HRAS","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.03090794,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ICAM1_kerat","label":"ICAM1","compartment":"keratinocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IKBKA_kerat","label":"IKBKA","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.06151119,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL10_kerat","label":"IL10","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00082095,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL12A_kerat","label":"IL12A","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00158188,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL1A_kerat","label":"IL1A","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.0094769,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL1R1:MYD88:IRAK1:IRAK4_kerat","label":"IL1R1:MYD88:IRAK1:IRAK4","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01313515,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL1R1_kerat","label":"IL1R1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01130603,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL6R_kerat","label":"IL6R","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0078514,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL6_kerat","label":"IL6","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00602227,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IL8_kerat","label":"IL8","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00082095,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IP3_kerat","label":"IP3","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01499165,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IP3_melan","label":"IP3","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00918885,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IRAK1_Active:TRAF6:ECSIT_kerat","label":"IRAK1_Active:TRAF6:ECSIT","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00014403,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IRAK1_Active:TRAF6_kerat","label":"IRAK1_Active:TRAF6","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.01679341,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IRAK1_Active_kerat","label":"IRAK1_Active","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01496428,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"IVL_kerat","label":"IVL","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00164189,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Indole_5_6_quinone_carboxylic_acid_melan","label":"Indole_5_6_quinone_carboxylic_acid","compartment":"melanocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":7.201e-05,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Indole_5_6_quinone_melan","label":"Indole_5_6_quinone","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":4.321e-05,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"JAK1_kerat","label":"JAK1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00968052,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"JUN_kerat","label":"JUN","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.04388001,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"JUN_melan","label":"JUN","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"KITLG_kerat","label":"KITLG","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.06160578,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"KITLG_melan","label":"KITLG","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00583305,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"KIT_melan","label":"KIT","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.06758285,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Lipid_Peroxidation_kerat","label":"Lipid_Peroxidation","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00273598,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"MAP2K1_kerat","label":"MAP2K1","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00554067,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K1_melan","label":"MAP2K1","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.01294072,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K2_kerat","label":"MAP2K2","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00554067,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K2_melan","label":"MAP2K2","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.01294072,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K3_kerat","label":"MAP2K3","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.0065755,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K3_melan","label":"MAP2K3","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.01140463,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K4_kerat","label":"MAP2K4","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00267055,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K4_melan","label":"MAP2K4","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00260687,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K6_kerat","label":"MAP2K6","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.0065755,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K6_melan","label":"MAP2K6","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.01140463,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K7_kerat","label":"MAP2K7","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00484534,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP2K7_melan","label":"MAP2K7","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00260687,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP3K14_kerat","label":"MAP3K14","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01771397,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP3K1_kerat","label":"MAP3K1","compartment":"keratinocyte","indegree":6,"outdegree":1,"edgeCount":7,"betweenness":0.01588485,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP3K1_melan","label":"MAP3K1","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.01036986,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP3K5_kerat","label":"MAP3K5","compartment":"keratinocyte","indegree":2,"outdegree":5,"edgeCount":7,"betweenness":0.01087563,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP3K7:TAB1_kerat","label":"MAP3K7:TAB1","compartment":"keratinocyte","indegree":1,"outdegree":4,"edgeCount":5,"betweenness":0.01685102,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAP4K2_kerat","label":"MAP4K2","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00028431,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK14_kerat","label":"MAPK14","compartment":"keratinocyte","indegree":3,"outdegree":5,"edgeCount":8,"betweenness":0.02334748,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK14_melan","label":"MAPK14","compartment":"melanocyte","indegree":2,"outdegree":5,"edgeCount":7,"betweenness":0.02293889,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK1_kerat","label":"MAPK1","compartment":"keratinocyte","indegree":3,"outdegree":6,"edgeCount":9,"betweenness":0.0298414,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK1_melan","label":"MAPK1","compartment":"melanocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.0117165,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK3_kerat","label":"MAPK3","compartment":"keratinocyte","indegree":3,"outdegree":6,"edgeCount":9,"betweenness":0.0298414,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK3_melan","label":"MAPK3","compartment":"melanocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.0117165,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK8_kerat","label":"MAPK8","compartment":"keratinocyte","indegree":3,"outdegree":4,"edgeCount":7,"betweenness":0.0260185,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MAPK8_melan","label":"MAPK8","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00263567,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MC1R_kerat","label":"MC1R","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MC1R_melan","label":"MC1R","compartment":"melanocyte","indegree":6,"outdegree":1,"edgeCount":7,"betweenness":0.01653176,"isSource":true,"isPhenotype":false,"essential":true,"essentialRank":1},{"id":"MCL1:BAK1_kerat","label":"MCL1:BAK1","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.00510174,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MCL1:BAX_kerat","label":"MCL1:BAX","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.00523856,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MCL1_kerat","label":"MCL1","compartment":"keratinocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MET_melan","label":"MET","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.0184281,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MITF:EP300_melan","label":"MITF:EP300","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MITF_melan","label":"MITF","compartment":"melanocyte","indegree":10,"outdegree":14,"edgeCount":24,"betweenness":0.08239823,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":29},{"id":"MLANA","label":"MLANA","compartment":"other","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00129623,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MMP1_kerat","label":"MMP1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00012242,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MMP1_melan","label":"MMP1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":1.44e-05,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MMPs_kerat","label":"MMPs","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00153387,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"MSN_melan","label":"MSN","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00345662,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Melanocyte_migration","label":"Melanocyte_migration","compartment":"other","indegree":4,"outdegree":0,"edgeCount":4,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Melanosome_biogenesis","label":"Melanosome_biogenesis","compartment":"other","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Melanosome_phagocytosis_kerat","label":"Melanosome_phagocytosis","compartment":"keratinocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"NFAT2_kerat","label":"NFAT2","compartment":"keratinocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00921765,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"NFKB1_kerat","label":"NFKB1","compartment":"keratinocyte","indegree":8,"outdegree":19,"edgeCount":27,"betweenness":0.21466372,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":25},{"id":"NGF_kerat","label":"NGF","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00687867,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"NOS2_kerat","label":"NOS2","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01259824,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"NOX1_kerat","label":"NOX1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.02356826,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"NTRK1_melan","label":"NTRK1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00660502,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Nitric_oxide_kerat","label":"Nitric_oxide","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0123678,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"OCA2","label":"OCA2","compartment":"other","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00129623,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PAK1_kerat","label":"PAK1","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00465923,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PAK1_melan","label":"PAK1","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PAX3_melan","label":"PAX3","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PDPK1_kerat","label":"PDPK1","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.02248315,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PDPK1_melan","label":"PDPK1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.02607905,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PGE2_kerat","label":"PGE2","compartment":"keratinocyte","indegree":2,"outdegree":4,"edgeCount":6,"betweenness":0.05639201,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PGE2_melan","label":"PGE2","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.0044792,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PIAS3_melan","label":"PIAS3","compartment":"melanocyte","indegree":0,"outdegree":2,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PIK3CA_kerat","label":"PIK3CA","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.02065402,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PIK3CA_melan","label":"PIK3CA","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.05303048,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PKC_kerat","label":"PKC","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01721685,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PLA2_kerat","label":"PLA2","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.01249821,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PLC_kerat","label":"PLC","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.02936948,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PLC_melan","label":"PLC","compartment":"melanocyte","indegree":3,"outdegree":2,"edgeCount":5,"betweenness":0.05959795,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":14},{"id":"PMAIP1_kerat","label":"PMAIP1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00396715,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PMEL_melan","label":"PMEL","compartment":"melanocyte","indegree":1,"outdegree":0,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PPP3CA_kerat","label":"PPP3CA","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00163469,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKACA_kerat","label":"PRKACA","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.03594884,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKACA_melan","label":"PRKACA","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.02597262,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKCB_melan","label":"PRKCB","compartment":"melanocyte","indegree":3,"outdegree":2,"edgeCount":5,"betweenness":0.0514965,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKCD_kerat","label":"PRKCD","compartment":"keratinocyte","indegree":2,"outdegree":6,"edgeCount":8,"betweenness":0.06155725,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":2},{"id":"PRKCH_kerat","label":"PRKCH","compartment":"keratinocyte","indegree":1,"outdegree":3,"edgeCount":4,"betweenness":0.01746697,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKCZ_kerat","label":"PRKCZ","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.04693966,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKCZ_melan","label":"PRKCZ","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00260687,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PRKG1_melan","label":"PRKG1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01022181,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PTGER1_melan","label":"PTGER1","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.01513286,"isSource":true,"isPhenotype":false,"essential":true,"essentialRank":1},{"id":"PTGER2_kerat","label":"PTGER2","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01350242,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PTGER3_melan","label":"PTGER3","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.01513286,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PTGER4_kerat","label":"PTGER4","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01350242,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"PTGS2_kerat","label":"PTGS2","compartment":"keratinocyte","indegree":5,"outdegree":1,"edgeCount":6,"betweenness":0.03677893,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":9},{"id":"PTGS2_melan","label":"PTGS2","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00433518,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Pheomelanin_melan","label":"Pheomelanin","compartment":"melanocyte","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"PhosphodiesteHRASe_melan","label":"PhosphodiesteHRASe","compartment":"melanocyte","indegree":2,"outdegree":1,"edgeCount":3,"betweenness":0.00432077,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RAC1:PARD6A:CDC42_melan","label":"RAC1:PARD6A:CDC42","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00518493,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RAC1_kerat","label":"RAC1","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.02441201,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RAC1_melan","label":"RAC1","compartment":"melanocyte","indegree":2,"outdegree":5,"edgeCount":7,"betweenness":0.04857548,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":34},{"id":"RAF1_kerat","label":"RAF1","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.01087971,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RAF1_melan","label":"RAF1","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.02968372,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RAP1A_melan","label":"RAP1A","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.02407249,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RDX","label":"RDX","compartment":"other","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00086415,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RHOA_kerat","label":"RHOA","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00164189,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"ROS_kerat","label":"ROS","compartment":"keratinocyte","indegree":2,"outdegree":3,"edgeCount":5,"betweenness":0.02617753,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RPS6KA1_kerat","label":"RPS6KA1","compartment":"keratinocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.00902526,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RPS6KA1_melan","label":"RPS6KA1","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.00064812,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RYR1_kerat","label":"RYR1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.01682077,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"RYR1_melan","label":"RYR1","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00796463,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SMPD1_kerat","label":"SMPD1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0164086,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SMPD2_kerat","label":"SMPD2","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.01132438,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SOS1:GRB2:SHC1_kerat","label":"SOS1:GRB2:SHC1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00722145,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SOS1:GRB2:SHC1_melan","label":"SOS1:GRB2:SHC1","compartment":"melanocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.03213216,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SOX10_melan","label":"SOX10","compartment":"melanocyte","indegree":0,"outdegree":5,"edgeCount":5,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SPTLC1_kerat","label":"SPTLC1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00978948,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SPTLC2_kerat","label":"SPTLC2","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00978948,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"SRC_kerat","label":"SRC","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00722049,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"STAT1_kerat","label":"STAT1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00174991,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"STAT3_kerat","label":"STAT3","compartment":"keratinocyte","indegree":1,"outdegree":3,"edgeCount":4,"betweenness":0.01150965,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"STAT3_melan","label":"STAT3","compartment":"melanocyte","indegree":2,"outdegree":2,"edgeCount":4,"betweenness":0.00756135,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Singlet_oxygen_kerat","label":"Singlet_oxygen","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00147386,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Skin_aging","label":"Skin_aging","compartment":"other","indegree":3,"outdegree":0,"edgeCount":3,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"Skin_inflammation","label":"Skin_inflammation","compartment":"other","indegree":2,"outdegree":0,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":true,"essential":false,"essentialRank":0},{"id":"TFAP2A_kerat","label":"TFAP2A","compartment":"keratinocyte","indegree":2,"outdegree":4,"edgeCount":6,"betweenness":0.03993222,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TNFRSF1A:NSMAF:GNB2L1_kerat","label":"TNFRSF1A:NSMAF:GNB2L1","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00243447,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TNFRSF1A:TRADD:FADD_kerat","label":"TNFRSF1A:TRADD:FADD","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.00150867,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TNFRSF1A:TRAF2:RIPK1_kerat","label":"TNFRSF1A:TRAF2:RIPK1","compartment":"keratinocyte","indegree":1,"outdegree":5,"edgeCount":6,"betweenness":0.06684959,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TNFRSF1A_kerat","label":"TNFRSF1A","compartment":"keratinocyte","indegree":1,"outdegree":4,"edgeCount":5,"betweenness":0.0789998,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TNF_kerat","label":"TNF","compartment":"keratinocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.07717067,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TP53_kerat","label":"TP53","compartment":"keratinocyte","indegree":2,"outdegree":5,"edgeCount":7,"betweenness":0.02551789,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TP53_melan","label":"TP53","compartment":"melanocyte","indegree":2,"outdegree":4,"edgeCount":6,"betweenness":0.01207656,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TPSAB1","label":"TPSAB1","compartment":"other","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TYRP1_melan","label":"TYRP1","compartment":"melanocyte","indegree":3,"outdegree":1,"edgeCount":4,"betweenness":0.00039607,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"TYR_melan","label":"TYR","compartment":"melanocyte","indegree":4,"outdegree":5,"edgeCount":9,"betweenness":0.02650647,"isSource":false,"isPhenotype":false,"essential":true,"essentialRank":18},{"id":"Trypsin","label":"Trypsin","compartment":"other","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"Tyrosine_melan","label":"Tyrosine","compartment":"melanocyte","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"USF1_melan","label":"USF1","compartment":"melanocyte","indegree":1,"outdegree":3,"edgeCount":4,"betweenness":0.00639475,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"UVA","label":"UVA","compartment":"environment","indegree":0,"outdegree":3,"edgeCount":3,"betweenness":0.0,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"UVB","label":"UVB","compartment":"environment","indegree":0,"outdegree":3,"edgeCount":3,"betweenness":0.0,"isSource":true,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"WNT5A","label":"WNT5A","compartment":"other","indegree":0,"outdegree":1,"edgeCount":1,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"alpha_MSH_kerat","label":"alpha_MSH","compartment":"keratinocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.00251226,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"alpha_MSH_melan","label":"alpha_MSH","compartment":"melanocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.0,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"cAMP_kerat","label":"cAMP","compartment":"keratinocyte","indegree":1,"outdegree":1,"edgeCount":2,"betweenness":0.03411971,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"cAMP_melan","label":"cAMP","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.04817277,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0},{"id":"cGMP_melan","label":"cGMP","compartment":"melanocyte","indegree":1,"outdegree":2,"edgeCount":3,"betweenness":0.0118205,"isSource":false,"isPhenotype":false,"essential":false,"essentialRank":0}],"edges":[{"source":"4HNE_kerat","target":"DNA_Damage_kerat","interaction":"induces","sign":"activate","reference":"NetProTM"},{"source":"ACTH_kerat","target":"MC1R_kerat","interaction":"activates","sign":"activate","reference":"[1]"},{"source":"ACTH_kerat","target":"MC1R_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"ACTH_kerat","target":"NFKB1_kerat","interaction":"inhibits","sign":"inhibit","reference":"[2]"},{"source":"ACTH_melan","target":"MC1R_melan","interaction":"activates","sign":"activate","reference":"[3]"},{"source":"ADCY4_kerat","target":"cAMP_kerat","interaction":"Increases level","sign":"activate","reference":"NetProTM"},{"source":"ADCY4_melan","target":"cAMP_melan","interaction":"increases level","sign":"activate","reference":"[4]"},{"source":"AHR:SRC:HSP90AA1_kerat","target":"SRC_kerat","interaction":"dissociates to","sign":"inhibit","reference":"[5]"},{"source":"AKT1_kerat","target":"BAD_kerat","interaction":"inhibits","sign":"inhibit","reference":"[6]"},{"source":"AKT1_kerat","target":"CASP8_kerat","interaction":"inhibits","sign":"inhibit","reference":"[7]"},{"source":"AKT1_kerat","target":"GSK3B_kerat","interaction":"inhibits","sign":"inhibit","reference":"[8]"},{"source":"AKT1_melan","target":"BAD_melan","interaction":"inhibits","sign":"inhibit","reference":"[9]"},{"source":"AKT1_melan","target":"CASP8_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"AKT1_melan","target":"CREB1_melan","interaction":"activates","sign":"activate","reference":"[10]"},{"source":"AKT1_melan","target":"CTNNB1_melan","interaction":"increases stability","sign":"activate","reference":"[11]"},{"source":"AKT1_melan","target":"EZR_melan","interaction":"activates","sign":"activate","reference":"[12]"},{"source":"AKT1_melan","target":"FOS_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"AKT1_melan","target":"GSK3B_melan","interaction":"inhibits","sign":"inhibit","reference":"[13]"},{"source":"AKT1_melan","target":"MSN_melan","interaction":"activates","sign":"activate","reference":"[12]"},{"source":"AKT1_melan","target":"RDX","interaction":"activates","sign":"activate","reference":"[12]"},{"source":"alpha_MSH_kerat","target":"MC1R_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"alpha_MSH_kerat","target":"NFKB1_kerat","interaction":"inhibits","sign":"inhibit","reference":"[2]"},{"source":"alpha_MSH_melan","target":"MC1R_melan","interaction":"activates","sign":"activate","reference":"[14]"},{"source":"APAF1:CYCS_kerat","target":"CASP9_kerat","interaction":"activates","sign":"activate","reference":"[15]"},{"source":"Arachidonic_Acid_kerat","target":"PGE2_kerat","interaction":"gets converted to","sign":"activate","reference":"[16]"},{"source":"Arachidonic_Acid_melan","target":"PGE2_melan","interaction":"gets converted to","sign":"activate","reference":"[17]"},{"source":"BAD_kerat","target":"CYCS_kerat","interaction":"increases release","sign":"activate","reference":"[6]"},{"source":"BAD_melan","target":"CYCS_melan","interaction":"increases release","sign":"activate","reference":"[18]"},{"source":"BAK1_kerat","target":"CYCS_kerat","interaction":"increases release","sign":"activate","reference":"[19]"},{"source":"BAX_kerat","target":"CYCS_kerat","interaction":"increases release","sign":"activate","reference":"[20]"},{"source":"BAX_melan","target":"CYCS_melan","interaction":"increases release","sign":"activate","reference":"NetProTM"},{"source":"BBC3_melan","target":"BAX_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"BCL2_kerat","target":"Cell_survival_kerat","interaction":"induces","sign":"activate","reference":"[21]"},{"source":"BCL2_melan","target":"BAX_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"BCL2L1_kerat","target":"Cell_survival_kerat","interaction":"induces","sign":"activate","reference":"[22]"},{"source":"BCL2L1_melan","target":"Cell_survival_melan","interaction":"induces","sign":"activate","reference":"[23]"},{"source":"BID_kerat","target":"CYCS_kerat","interaction":"increases release","sign":"activate","reference":"[24]"},{"source":"Calcium_cyt:Calmodulin_melan","target":"PhosphodiesteHRASe_melan","interaction":"activates","sign":"activate","reference":"[25]"},{"source":"Calcium_cyt_kerat","target":"PKC_kerat","interaction":"activates","sign":"activate","reference":"[26]"},{"source":"Calcium_cyt_kerat","target":"PPP3CA_kerat","interaction":"activates","sign":"activate","reference":"[27]"},{"source":"Calcium_cyt_melan","target":"Calcium_cyt:Calmodulin_melan","interaction":"forms complex","sign":"complex","reference":"[28]"},{"source":"Calcium_cyt_melan","target":"PRKCB_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"cAMP_kerat","target":"PRKACA_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"cAMP_melan","target":"PRKACA_melan","interaction":"activates","sign":"activate","reference":"[29]"},{"source":"cAMP_melan","target":"RAP1A_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"CASP3_kerat","target":"CDKN1A_kerat","interaction":"Inhibits","sign":"inhibit","reference":"[30]"},{"source":"CASP3_kerat","target":"DFFB:DFFA_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"NetProTM"},{"source":"CASP3_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"CASP3_kerat","target":"PRKCD_kerat","interaction":"activates","sign":"activate","reference":"[30]"},{"source":"CASP8_kerat","target":"BID_kerat","interaction":"activates","sign":"activate","reference":"[24]"},{"source":"CASP8_kerat","target":"CASP3_kerat","interaction":"activates","sign":"activate","reference":"[31]"},{"source":"CASP9_kerat","target":"CASP3_kerat","interaction":"activates","sign":"activate","reference":"[32]"},{"source":"CASP9_kerat","target":"CASP8_kerat","interaction":"activates","sign":"activate","reference":"[32]"},{"source":"CCND1_kerat","target":"Cell_proliferation_kerat","interaction":"induces","sign":"activate","reference":"[21]"},{"source":"CCND1_melan","target":"CDK4:CCND1_melan","interaction":"forms complex","sign":"complex","reference":"[33]"},{"source":"CDC42_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"CDC42_kerat","target":"RAC1_kerat","interaction":"activates","sign":"activate","reference":"[34]"},{"source":"CDH2_melan","target":"Melanocyte_migration","interaction":"induces","sign":"activate","reference":"[12]"},{"source":"CDK4:CCND1_melan","target":"Cell_proliferation_melan","interaction":"induces","sign":"activate","reference":"[33]"},{"source":"CDK4_melan","target":"CDK4:CCND1_melan","interaction":"forms complex","sign":"complex","reference":"[33]"},{"source":"CDKN1A_kerat","target":"Cell_cycle_arrest_kerat","interaction":"induces","sign":"activate","reference":"[35]"},{"source":"CDKN1A_melan","target":"Cell_cycle_arrest_melan","interaction":"induces","sign":"activate","reference":"[36]"},{"source":"Ceramide_kerat","target":"PLA2_kerat","interaction":"activates","sign":"activate","reference":"[37]"},{"source":"Ceramide_kerat","target":"PRKCZ_kerat","interaction":"activates","sign":"activate","reference":"[38]"},{"source":"Ceramide_kerat","target":"TFAP2A_kerat","interaction":"increases expression","sign":"activate","reference":"[39]"},{"source":"CFLAR_kerat","target":"MAP2K7_kerat","interaction":"inhibits","sign":"inhibit","reference":"[40]"},{"source":"cGMP_melan","target":"PhosphodiesteHRASe_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"cGMP_melan","target":"PRKG1_melan","interaction":"activates","sign":"activate","reference":"[41]"},{"source":"CREB1_kerat","target":"CFLAR_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"CREB1_kerat","target":"DUSP1_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"CREB1_kerat","target":"PTGS2_kerat","interaction":"increases expression","sign":"activate","reference":"[42]"},{"source":"CREB1_melan","target":"BCL2_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"CREB1_melan","target":"MITF_melan","interaction":"increases expression","sign":"activate","reference":"[43]"},{"source":"CREB1_melan","target":"PTGS2_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"CSF2_kerat","target":"CSF2RA_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"CSF2RA:JAK1_melan","target":"STAT3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"CSF2RA_melan","target":"CSF2RA:JAK1_melan","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"CTNNB1:LEF1_melan","target":"MITF_melan","interaction":"increase expression","sign":"activate","reference":"[43], [44]"},{"source":"CTNNB1_melan","target":"CTNNB1:LEF1_melan","interaction":"forms complex","sign":"complex","reference":"[45]"},{"source":"CYCS_kerat","target":"APAF1:CYCS_kerat","interaction":"forms complex","sign":"complex","reference":"[15]"},{"source":"CYCS_kerat","target":"Apoptosis_kerat","interaction":"induces","sign":"activate","reference":"[20]"},{"source":"CYCS_kerat","target":"TFAP2A_kerat","interaction":"activates","sign":"activate","reference":"[46]"},{"source":"CYCS_melan","target":"Apoptosis_melan","interaction":"induces","sign":"activate","reference":"[47]"},{"source":"Cysteine_melan","target":"Cysteinyl_DOPA_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"Cysteinyl_DOPA_melan","target":"Pheomelanin_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DAG_kerat","target":"SMPD1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"DAG_melan","target":"PRKCB_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"DCT_melan","target":"DHICA_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"DFFB:DFFA_kerat","target":"DFFA_kerat","interaction":"dissociates to","sign":"inhibit","reference":"NetProTM"},{"source":"DFFB:DFFA_kerat","target":"DFFB_kerat","interaction":"dissociates to","sign":"inhibit","reference":"NetProTM"},{"source":"DFFB_kerat","target":"DNA_Damage_kerat","interaction":"induces","sign":"activate","reference":"NetProTM"},{"source":"DHI_melan","target":"Indole_5_6_quinone_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DHICA_melan","target":"Indole_5_6_quinone_carboxylic_acid_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DNA_Damage_kerat","target":"NFKB1_kerat","interaction":"activates","sign":"activate","reference":"[49]"},{"source":"DNA_Damage_kerat","target":"TP53_kerat","interaction":"activates","sign":"activate","reference":"[50]"},{"source":"DOPA_melan","target":"DOPAquinone_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DOPAchrome_melan","target":"DHI_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DOPAchrome_melan","target":"DHICA_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DOPAquinone_melan","target":"Cysteinyl_DOPA_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DOPAquinone_melan","target":"DOPAchrome_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DOPAquinone_melan","target":"Glutathionyl_DOPA_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"DUSP1_kerat","target":"MAPK1_kerat","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"DUSP1_kerat","target":"MAPK3_kerat","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"DUSP1_kerat","target":"MAPK8_kerat","interaction":"inhibits","sign":"inhibit","reference":"[51]"},{"source":"EDN1_kerat","target":"EDNRB_melan","interaction":"activates","sign":"activate","reference":"[52]"},{"source":"EDNRB_melan","target":"ADCY4_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"EDNRB_melan","target":"PLC_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"EGFR_kerat","target":"PIK3CA_kerat","interaction":"activates","sign":"activate","reference":"[7]"},{"source":"EGFR_kerat","target":"SOS1:GRB2:SHC1_kerat","interaction":"activates","sign":"activate","reference":"[53]"},{"source":"EGFR_kerat","target":"STAT1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"ELK1_kerat","target":"CDKN1A_kerat","interaction":"increases expression","sign":"activate","reference":"[54]"},{"source":"ELK1_melan","target":"CDKN1A_melan","interaction":"increases expression","sign":"activate","reference":"[54]"},{"source":"EZR_melan","target":"Melanocyte_migration","interaction":"induces","sign":"activate","reference":"[12]"},{"source":"F10","target":"F2RL1_kerat","interaction":"activates","sign":"activate","reference":"[55]"},{"source":"F2RL1_kerat","target":"PLC_kerat","interaction":"activates","sign":"activate","reference":"[56]"},{"source":"F2RL1_kerat","target":"RHOA_kerat","interaction":"activates","sign":"activate","reference":"[57]"},{"source":"F7","target":"F2RL1_kerat","interaction":"activates","sign":"activate","reference":"[55]"},{"source":"FAS:FADD_kerat","target":"CASP8_kerat","interaction":"activates","sign":"activate","reference":"[31]"},{"source":"FAS_kerat","target":"FAS:FADD_kerat","interaction":"forms complex","sign":"complex","reference":"[58]"},{"source":"FASLG_kerat","target":"FAS_kerat","interaction":"activates","sign":"activate","reference":"[58]"},{"source":"FICZ_kerat","target":"AHR:SRC:HSP90AA1_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"[5]"},{"source":"FOS_kerat","target":"FOS_kerat:JUN_kerat","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"FOS_kerat:JUN_kerat","target":"BCL2_kerat","interaction":"increases expression","sign":"activate","reference":"[59]"},{"source":"FOS_kerat:JUN_kerat","target":"CCND1_kerat","interaction":"increases expression","sign":"activate","reference":"[60]"},{"source":"FOS_kerat:JUN_kerat","target":"EDN1_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"FOS_kerat:JUN_kerat","target":"IL1A_kerat","interaction":"increases expression","sign":"activate","reference":"[61]"},{"source":"FOS_kerat:JUN_kerat","target":"IL6_kerat","interaction":"inhibits expression","sign":"inhibit","reference":"[62]"},{"source":"FOS_kerat:JUN_kerat","target":"IVL_kerat","interaction":"increases expression","sign":"activate","reference":"[63]"},{"source":"FOS_kerat:JUN_kerat","target":"MMPs_kerat","interaction":"increases expression","sign":"activate","reference":"[64]"},{"source":"FOS_kerat:JUN_kerat","target":"NGF_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"FOS_kerat:JUN_kerat","target":"PTGS2_kerat","interaction":"increases expression","sign":"activate","reference":"[65]"},{"source":"FOS_kerat:JUN_kerat","target":"TNF_kerat","interaction":"increases expression","sign":"activate","reference":"[66]"},{"source":"FOS_kerat:JUN_melan","target":"BCL2_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"FOS_kerat:JUN_melan","target":"CCND1_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"FOS_kerat:JUN_melan","target":"MMP1_melan","interaction":"increases expression","sign":"activate","reference":"[67]"},{"source":"FZD3_melan","target":"AKT1_melan","interaction":"activates","sign":"activate","reference":"[68]"},{"source":"GAB1:PIK3CA_melan","target":"AKT1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"GAB1_melan","target":"GAB1:PIK3CA_melan","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"GADD45A_kerat","target":"DNA_Repair_kerat","interaction":"induces","sign":"activate","reference":"[69]"},{"source":"Glutathionyl_DOPA_melan","target":"Pheomelanin_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"GSH_melan","target":"Glutathionyl_DOPA_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"GSK3B_kerat","target":"NFAT2_kerat","interaction":"inhibits","sign":"inhibit","reference":"[27]"},{"source":"GSK3B_melan","target":"CTNNB1_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"GUCY1A2_melan","target":"cGMP_melan","interaction":"increases level","sign":"activate","reference":"[41]"},{"source":"HGF_kerat","target":"MET_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"HIF1A_kerat","target":"PMAIP1_kerat","interaction":"increases expression","sign":"activate","reference":"[70]"},{"source":"HIF1A_melan","target":"KITLG_melan","interaction":"increases expression","sign":"activate","reference":"[71]"},{"source":"HRAS_kerat","target":"RAF1_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"HRAS_melan","target":"RAF1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"IKBKA_kerat","target":"NFKB1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"IL10_kerat","target":"Skin_inflammation","interaction":"regulates","sign":"activate","reference":"[73]"},{"source":"IL12A_kerat","target":"DNA_Repair_kerat","interaction":"induces","sign":"activate","reference":"[74]"},{"source":"IL1A_kerat","target":"IL1R1_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"IL1R1:MYD88:IRAK1:IRAK4_kerat","target":"IRAK1_Active_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"IL1R1_kerat","target":"IL1R1:MYD88:IRAK1:IRAK4_kerat","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"IL6_kerat","target":"IL6R_kerat","interaction":"activates","sign":"activate","reference":"[75]"},{"source":"IL6R_kerat","target":"JAK1_kerat","interaction":"activates","sign":"activate","reference":"[75]"},{"source":"IL8_kerat","target":"Skin_inflammation","interaction":"regulates","sign":"activate","reference":"[76]"},{"source":"Indole_5_6_quinone_carboxylic_acid_melan","target":"Eumelanin_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"Indole_5_6_quinone_melan","target":"Eumelanin_melan","interaction":"gets converted to","sign":"activate","reference":"[48]"},{"source":"IP3_kerat","target":"RYR1_kerat","interaction":"activates","sign":"activate","reference":"[26]"},{"source":"IP3_melan","target":"RYR1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"IRAK1_Active:TRAF6:ECSIT_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"IRAK1_Active:TRAF6_kerat","target":"IRAK1_Active:TRAF6:ECSIT_kerat","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"IRAK1_Active:TRAF6_kerat","target":"MAP3K7:TAB1_kerat","interaction":"associates","sign":"complex","reference":"[72]"},{"source":"IRAK1_Active_kerat","target":"IRAK1_Active:TRAF6_kerat","interaction":"forms complex","sign":"complex","reference":"[72]"},{"source":"IVL_kerat","target":"Cell_differentiation_kerat","interaction":"involved in","sign":"activate","reference":"[77]"},{"source":"JAK1_kerat","target":"STAT3_kerat","interaction":"activates","sign":"activate","reference":"[75]"},{"source":"JUN_kerat","target":"FOS_kerat:JUN_kerat","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"KIT_melan","target":"PIK3CA_melan","interaction":"activates","sign":"activate","reference":"[78]"},{"source":"KIT_melan","target":"SOS1:GRB2:SHC1_melan","interaction":"induces complex formation","sign":"complex","reference":"NetProTM"},{"source":"KITLG_kerat","target":"KIT_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"KITLG_melan","target":"KIT_melan","interaction":"activates","sign":"activate","reference":"[79]"},{"source":"Lipid_Peroxidation_kerat","target":"4HNE_kerat","interaction":"increases level","sign":"activate","reference":"[80]"},{"source":"MAP2K1_kerat","target":"MAPK1_kerat","interaction":"activates","sign":"activate","reference":"[53]"},{"source":"MAP2K1_kerat","target":"MAPK3_kerat","interaction":"activates","sign":"activate","reference":"[53]"},{"source":"MAP2K1_melan","target":"MAPK1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP2K1_melan","target":"MAPK3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP2K2_kerat","target":"MAPK1_kerat","interaction":"activates","sign":"activate","reference":"[53]"},{"source":"MAP2K2_kerat","target":"MAPK3_kerat","interaction":"activates","sign":"activate","reference":"[53]"},{"source":"MAP2K2_melan","target":"MAPK1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP2K2_melan","target":"MAPK3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP2K3_kerat","target":"MAPK14_kerat","interaction":"activates","sign":"activate","reference":NaN},{"source":"MAP2K3_melan","target":"MAPK14_melan","interaction":"activates","sign":"activate","reference":"[67]"},{"source":"MAP2K4_kerat","target":"MAPK8_kerat","interaction":"activates","sign":"activate","reference":"[67]"},{"source":"MAP2K4_melan","target":"MAPK8_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP2K6_kerat","target":"MAPK14_kerat","interaction":"activates","sign":"activate","reference":"[67]"},{"source":"MAP2K6_melan","target":"MAPK14_melan","interaction":"activates","sign":"activate","reference":"[67]"},{"source":"MAP2K7_kerat","target":"MAPK8_kerat","interaction":"activates","sign":"activate","reference":"[67]"},{"source":"MAP2K7_melan","target":"MAPK8_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K1_kerat","target":"MAP3K14_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K1_melan","target":"MAP2K4_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K1_melan","target":"MAP2K7_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K14_kerat","target":"IKBKA_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K5_kerat","target":"MAP2K3_kerat","interaction":"activates","sign":"activate","reference":"[81]"},{"source":"MAP3K5_kerat","target":"MAP2K4_kerat","interaction":"activates","sign":"activate","reference":"[81]"},{"source":"MAP3K5_kerat","target":"MAP2K6_kerat","interaction":"activates","sign":"activate","reference":"[81]"},{"source":"MAP3K5_kerat","target":"MAP2K7_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K5_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K7:TAB1_kerat","target":"IKBKA_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAP3K7:TAB1_kerat","target":"MAP2K3_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K7:TAB1_kerat","target":"MAP2K4_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP3K7:TAB1_kerat","target":"MAP2K6_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAP4K2_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK1_kerat","target":"ATF2_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK1_kerat","target":"ELK1_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK1_kerat","target":"FOS_kerat","interaction":"activates","sign":"activate","reference":"[82]"},{"source":"MAPK1_kerat","target":"JUN_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK1_kerat","target":"PLA2_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK1_kerat","target":"RPS6KA1_kerat","interaction":"activates","sign":"activate","reference":"[83]"},{"source":"MAPK1_melan","target":"MITF_melan","interaction":"phosphorylates/activates/degrades","sign":"activate","reference":"[84]"},{"source":"MAPK1_melan","target":"RPS6KA1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK1_melan","target":"TP53_melan","interaction":"activates","sign":"activate","reference":"[85]"},{"source":"MAPK14_kerat","target":"ATF2_kerat","interaction":"activates","sign":"activate","reference":"[86]"},{"source":"MAPK14_kerat","target":"BCL2L1_kerat","interaction":"increases expression [mRNA stability]","sign":"activate","reference":"[87]"},{"source":"MAPK14_kerat","target":"CASP3_kerat","interaction":"activates","sign":"activate","reference":"[88]"},{"source":"MAPK14_kerat","target":"FOS_kerat","interaction":"activates","sign":"activate","reference":"[82]"},{"source":"MAPK14_kerat","target":"HIF1A_kerat","interaction":"activates","sign":"activate","reference":"[89]"},{"source":"MAPK14_melan","target":"BAX_melan","interaction":"activates","sign":"activate","reference":"[82]"},{"source":"MAPK14_melan","target":"CREB1_melan","interaction":"activates","sign":"activate","reference":"[90]"},{"source":"MAPK14_melan","target":"ELK1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK14_melan","target":"FOS_melan","interaction":"increases expression","sign":"activate","reference":"[91]"},{"source":"MAPK14_melan","target":"USF1_melan","interaction":"activates","sign":"activate","reference":"[92]"},{"source":"MAPK3_kerat","target":"ATF2_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK3_kerat","target":"ELK1_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK3_kerat","target":"FOS_kerat","interaction":"activates","sign":"activate","reference":"[82]"},{"source":"MAPK3_kerat","target":"JUN_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK3_kerat","target":"PLA2_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK3_kerat","target":"RPS6KA1_kerat","interaction":"activates","sign":"activate","reference":"[83]"},{"source":"MAPK3_melan","target":"MITF_melan","interaction":"phosphorylates/activates/degrades","sign":"activate","reference":"[84]"},{"source":"MAPK3_melan","target":"RPS6KA1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MAPK3_melan","target":"TP53_melan","interaction":"activates","sign":"activate","reference":"[85]"},{"source":"MAPK8_kerat","target":"ATF2_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"MAPK8_kerat","target":"JUN_kerat","interaction":"activates","sign":"activate","reference":"[91]"},{"source":"MAPK8_kerat","target":"MCL1:BAK1_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"[93]"},{"source":"MAPK8_kerat","target":"MCL1:BAX_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"[93]"},{"source":"MAPK8_melan","target":"JUN_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MC1R_kerat","target":"NFKB1_kerat","interaction":"inhibits","sign":"inhibit","reference":"[23]"},{"source":"MC1R_melan","target":"ADCY4_melan","interaction":"activates","sign":"activate","reference":"[14]"},{"source":"MCL1:BAK1_kerat","target":"BAK1_kerat","interaction":"dissociates to","sign":"inhibit","reference":"[94]"},{"source":"MCL1:BAK1_kerat","target":"MCL1_kerat","interaction":"dissociates to","sign":"inhibit","reference":"[94]"},{"source":"MCL1:BAX_kerat","target":"BAX_kerat","interaction":"dissociates to","sign":"inhibit","reference":"[94]"},{"source":"MCL1:BAX_kerat","target":"MCL1_kerat","interaction":"dissociates to","sign":"inhibit","reference":"[94]"},{"source":"MET_melan","target":"GAB1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"MET_melan","target":"SOS1:GRB2:SHC1_melan","interaction":"induces complex formation","sign":"complex","reference":"NetProTM"},{"source":"MITF:EP300_melan","target":"MITF_melan","interaction":"activates","sign":"activate","reference":"[95]"},{"source":"MITF_melan","target":"BCL2_melan","interaction":"increases expression","sign":"activate","reference":"[96]"},{"source":"MITF_melan","target":"CDK4_melan","interaction":"increases expression","sign":"activate","reference":"[97]"},{"source":"MITF_melan","target":"DCT_melan","interaction":"increases expression","sign":"activate","reference":"[98]"},{"source":"MITF_melan","target":"EDNRB_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"MITF_melan","target":"MC1R_melan","interaction":"increases expression","sign":"activate","reference":"[99]"},{"source":"MITF_melan","target":"MET_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"MITF_melan","target":"MITF:EP300_melan","interaction":"forms complex","sign":"complex","reference":"[95]"},{"source":"MITF_melan","target":"MITF_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"MITF_melan","target":"MLANA","interaction":"increases expression","sign":"activate","reference":"[100]"},{"source":"MITF_melan","target":"OCA2","interaction":"increases expression","sign":"activate","reference":"[101]"},{"source":"MITF_melan","target":"PMEL_melan","interaction":"increases expression","sign":"activate","reference":"[84]"},{"source":"MITF_melan","target":"PRKCB_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"MITF_melan","target":"TYR_melan","interaction":"increases expression","sign":"activate","reference":"[98]"},{"source":"MITF_melan","target":"TYRP1_melan","interaction":"increases expression","sign":"activate","reference":"[98]"},{"source":"MLANA","target":"Melanosome_biogenesis","interaction":"induces","sign":"activate","reference":"[102]"},{"source":"MMP1_kerat","target":"Skin_aging","interaction":"regulates","sign":"activate","reference":"[103]"},{"source":"MMP1_melan","target":"Skin_aging","interaction":"regulates","sign":"activate","reference":"[103]"},{"source":"MMPs_kerat","target":"Skin_aging","interaction":"regulates","sign":"activate","reference":"[103]"},{"source":"MSN_melan","target":"CDH2_melan","interaction":"increases expression","sign":"activate","reference":"[12]"},{"source":"MSN_melan","target":"Melanocyte_migration","interaction":"induces","sign":"activate","reference":"[12]"},{"source":"NFAT2_kerat","target":"PTGS2_kerat","interaction":"increases expression","sign":"activate","reference":"[27]"},{"source":"NFKB1_kerat","target":"BCL2_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"CDKN1A_kerat","interaction":"increases expression","sign":"activate","reference":"[35]"},{"source":"NFKB1_kerat","target":"CSF2_kerat","interaction":"increases expression","sign":"activate","reference":"[104]"},{"source":"NFKB1_kerat","target":"EDN1_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"F2RL1_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"FASLG_kerat","interaction":"increases expression","sign":"activate","reference":"[105]"},{"source":"NFKB1_kerat","target":"ICAM1_kerat","interaction":"increases expression","sign":"activate","reference":"[106]"},{"source":"NFKB1_kerat","target":"IL10_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"IL12A_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"IL1A_kerat","interaction":"increases expression","sign":"activate","reference":"[107]"},{"source":"NFKB1_kerat","target":"IL6_kerat","interaction":"increases expression","sign":"activate","reference":"[108]"},{"source":"NFKB1_kerat","target":"IL8_kerat","interaction":"increases expression","sign":"activate","reference":"[109]"},{"source":"NFKB1_kerat","target":"KITLG_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"MMPs_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"NOS2_kerat","interaction":"increases expression","sign":"activate","reference":"[110]"},{"source":"NFKB1_kerat","target":"PRKCD_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NFKB1_kerat","target":"PTGS2_kerat","interaction":"increases expression","sign":"activate","reference":"[111]"},{"source":"NFKB1_kerat","target":"TNF_kerat","interaction":"increases expression","sign":"activate","reference":"[112]"},{"source":"NFKB1_kerat","target":"TP53_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"NGF_kerat","target":"NTRK1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"Nitric_oxide_kerat","target":"GUCY1A2_melan","interaction":"activates","sign":"activate","reference":"[41]"},{"source":"NOS2_kerat","target":"Nitric_oxide_kerat","interaction":"increases level","sign":"activate","reference":"NetProTM"},{"source":"NOX1_kerat","target":"ROS_kerat","interaction":"increases level","sign":"activate","reference":"[113]"},{"source":"NTRK1_melan","target":"SOS1:GRB2:SHC1_melan","interaction":"induces complex formation","sign":"complex","reference":"NetProTM"},{"source":"OCA2","target":"Melanosome_biogenesis","interaction":"induces","sign":"activate","reference":"[114]"},{"source":"PAK1_kerat","target":"MAP2K3_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PAK1_kerat","target":"MAP2K6_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PAK1_melan","target":"MAP2K3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PAK1_melan","target":"MAP2K6_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PAX3_melan","target":"MITF_melan","interaction":"increase expression","sign":"activate","reference":"[115], [43]"},{"source":"PDPK1_kerat","target":"AKT1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PDPK1_kerat","target":"PRKCH_kerat","interaction":"activates","sign":"activate","reference":"[116]"},{"source":"PDPK1_melan","target":"AKT1_melan","interaction":"activates","sign":"activate","reference":"[117]"},{"source":"PGE2_kerat","target":"PTGER1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PGE2_kerat","target":"PTGER2_kerat","interaction":"activates","sign":"activate","reference":"[118]"},{"source":"PGE2_kerat","target":"PTGER3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PGE2_kerat","target":"PTGER4_kerat","interaction":"activates","sign":"activate","reference":"[118]"},{"source":"PGE2_melan","target":"PTGER1_melan","interaction":"activates","sign":"activate","reference":"[119]"},{"source":"PGE2_melan","target":"PTGER3_melan","interaction":"activates","sign":"activate","reference":"[119]"},{"source":"PhosphodiesteHRASe_melan","target":"PRKACA_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"PIAS3_melan","target":"MITF_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"PIAS3_melan","target":"STAT3_melan","interaction":"inhibits","sign":"inhibit","reference":"NetProTM"},{"source":"PIK3CA_kerat","target":"PDPK1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PIK3CA_melan","target":"PDPK1_melan","interaction":"activates","sign":"activate","reference":"[117]"},{"source":"PIK3CA_melan","target":"RAC1_melan","interaction":"activates","sign":"activate","reference":"[12]"},{"source":"PKC_kerat","target":"NFKB1_kerat","interaction":"activates","sign":"activate","reference":"[120]"},{"source":"PLA2_kerat","target":"Arachidonic_Acid_kerat","interaction":"increases level","sign":"activate","reference":"[121]"},{"source":"PLC_kerat","target":"DAG_kerat","interaction":"Increases level","sign":"activate","reference":"NetProTM"},{"source":"PLC_kerat","target":"IP3_kerat","interaction":"increases level","sign":"activate","reference":"[26]"},{"source":"PLC_melan","target":"DAG_melan","interaction":"increases level","sign":"activate","reference":"NetProTM"},{"source":"PLC_melan","target":"IP3_melan","interaction":"increases level","sign":"activate","reference":"NetProTM"},{"source":"PMAIP1_kerat","target":"BAK1_kerat","interaction":"activates","sign":"activate","reference":"[122]"},{"source":"PPP3CA_kerat","target":"NFAT2_kerat","interaction":"activates","sign":"activate","reference":"[27]"},{"source":"PRKACA_kerat","target":"CREB1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PRKACA_melan","target":"CREB1_melan","interaction":"activates","sign":"activate","reference":"[123]"},{"source":"PRKCB_melan","target":"GAB1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PRKCB_melan","target":"TYR_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PRKCD_kerat","target":"CASP3_kerat","interaction":"activates","sign":"activate","reference":"[20]"},{"source":"PRKCD_kerat","target":"CASP8_kerat","interaction":"activates","sign":"activate","reference":"[20]"},{"source":"PRKCD_kerat","target":"CASP9_kerat","interaction":"activates","sign":"activate","reference":"[20]"},{"source":"PRKCD_kerat","target":"MCL1:BAK1_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"[94]"},{"source":"PRKCD_kerat","target":"MCL1:BAX_kerat","interaction":"induces complex dissociation","sign":"inhibit","reference":"[94]"},{"source":"PRKCD_kerat","target":"NFKB1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PRKCH_kerat","target":"CASP3_kerat","interaction":"inhibits","sign":"inhibit","reference":"[124]"},{"source":"PRKCH_kerat","target":"CDK2_kerat","interaction":"inhibits","sign":"inhibit","reference":"[125]"},{"source":"PRKCH_kerat","target":"MAPK14_kerat","interaction":"activates","sign":"activate","reference":"[124]"},{"source":"PRKCZ_kerat","target":"NFKB1_kerat","interaction":"activates","sign":"activate","reference":"[126]"},{"source":"PRKCZ_melan","target":"Dendrite_formation_melan","interaction":"induces","sign":"activate","reference":"[127]"},{"source":"PRKG1_melan","target":"CREB1_melan","interaction":"activates","sign":"activate","reference":"[128]"},{"source":"PTGER1_melan","target":"PLC_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PTGER2_kerat","target":"ADCY4_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PTGER3_melan","target":"PLC_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PTGER4_kerat","target":"ADCY4_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"PTGS2_kerat","target":"PGE2_kerat","interaction":"increases level","sign":"activate","reference":"[16]"},{"source":"PTGS2_melan","target":"PGE2_melan","interaction":"Increases level","sign":"activate","reference":"[17]"},{"source":"RAC1:PARD6A:CDC42_melan","target":"PRKCZ_melan","interaction":"activates","sign":"activate","reference":"[129]"},{"source":"RAC1_kerat","target":"MAP3K1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAC1_kerat","target":"NOX1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAC1_melan","target":"MAP2K3_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAC1_melan","target":"MAP2K6_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAC1_melan","target":"MAP3K1_melan","interaction":"activates","sign":"activate","reference":"[130]"},{"source":"RAC1_melan","target":"PAK1_melan","interaction":"activates","sign":"activate","reference":"[131]"},{"source":"RAC1_melan","target":"RAC1:PARD6A:CDC42_melan","interaction":"forms complex","sign":"complex","reference":"[129]"},{"source":"RAF1_kerat","target":"MAP2K1_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"RAF1_kerat","target":"MAP2K2_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"RAF1_melan","target":"MAP2K1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAF1_melan","target":"MAP2K2_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RAP1A_melan","target":"RAC1_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RDX","target":"Melanocyte_migration","interaction":"induces","sign":"activate","reference":"[12]"},{"source":"RHOA_kerat","target":"Melanosome_phagocytosis_kerat","interaction":"Induces","sign":"activate","reference":"[57]"},{"source":"ROS_kerat","target":"EGFR_kerat","interaction":"activates","sign":"activate","reference":"[132]"},{"source":"ROS_kerat","target":"MAP3K5_kerat","interaction":"activates","sign":"activate","reference":"[82]"},{"source":"ROS_kerat","target":"SMPD2_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"RPS6KA1_kerat","target":"BAD_kerat","interaction":"inhibits","sign":"inhibit","reference":"[133]"},{"source":"RPS6KA1_kerat","target":"CREB1_kerat","interaction":"activates","sign":"activate","reference":"[133]"},{"source":"RPS6KA1_melan","target":"CREB1_melan","interaction":"activates","sign":"activate","reference":"[134]"},{"source":"RPS6KA1_melan","target":"MITF_melan","interaction":"phosphorylates/activates/degrades","sign":"activate","reference":"[135]"},{"source":"RYR1_kerat","target":"Calcium_cyt_kerat","interaction":"increases level","sign":"activate","reference":"[26]"},{"source":"RYR1_melan","target":"Calcium_cyt_melan","interaction":"increases level","sign":"activate","reference":"NetProTM"},{"source":"Singlet_oxygen_kerat","target":"Ceramide_kerat","interaction":"increases level","sign":"activate","reference":"[136]"},{"source":"SMPD1_kerat","target":"Ceramide_kerat","interaction":"Increases level","sign":"activate","reference":"NetProTM"},{"source":"SMPD2_kerat","target":"Ceramide_kerat","interaction":"increases level","sign":"activate","reference":"NetProTM"},{"source":"SOS1:GRB2:SHC1_kerat","target":"HRAS_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"SOS1:GRB2:SHC1_melan","target":"HRAS_melan","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"SOX10_melan","target":"DCT_melan","interaction":"increases expression","sign":"activate","reference":"[137]"},{"source":"SOX10_melan","target":"MITF_melan","interaction":"increases expression","sign":"activate","reference":"[138]"},{"source":"SOX10_melan","target":"PAX3_melan","interaction":"binds","sign":"complex","reference":"[139]"},{"source":"SOX10_melan","target":"TYR_melan","interaction":"increases expression","sign":"activate","reference":"[140]"},{"source":"SOX10_melan","target":"TYRP1_melan","interaction":"increases expression","sign":"activate","reference":"[141]"},{"source":"SPTLC1_kerat","target":"Ceramide_kerat","interaction":"increases level","sign":"activate","reference":"[142]"},{"source":"SPTLC2_kerat","target":"Ceramide_kerat","interaction":"increases level","sign":"activate","reference":"[142]"},{"source":"SRC_kerat","target":"EGFR_kerat","interaction":"activates","sign":"activate","reference":"[113]"},{"source":"STAT1_kerat","target":"MMP1_kerat","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"STAT3_kerat","target":"BCL2_kerat","interaction":"increases expression","sign":"activate","reference":"[21]"},{"source":"STAT3_kerat","target":"CCND1_kerat","interaction":"increases expression","sign":"activate","reference":"[21]"},{"source":"STAT3_kerat","target":"PTGS2_kerat","interaction":"increases expression","sign":"activate","reference":"[143]"},{"source":"STAT3_melan","target":"BCL2L1_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"STAT3_melan","target":"CCND1_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"TFAP2A_kerat","target":"ICAM1_kerat","interaction":"increases expression","sign":"activate","reference":"[46]"},{"source":"TFAP2A_kerat","target":"SPTLC1_kerat","interaction":"increases expression","sign":"activate","reference":"[144]"},{"source":"TFAP2A_kerat","target":"SPTLC2_kerat","interaction":"increases expression","sign":"activate","reference":"[144]"},{"source":"TFAP2A_kerat","target":"TNF_kerat","interaction":"decreases","sign":"inhibit","reference":"NetProTM"},{"source":"TNF_kerat","target":"TNFRSF1A_kerat","interaction":"activates","sign":"activate","reference":"[72]"},{"source":"TNFRSF1A:NSMAF:GNB2L1_kerat","target":"SMPD2_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A:TRADD:FADD_kerat","target":"CASP8_kerat","interaction":"activates","sign":"activate","reference":"[35]"},{"source":"TNFRSF1A:TRAF2:RIPK1_kerat","target":"CDC42_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A:TRAF2:RIPK1_kerat","target":"IKBKA_kerat","interaction":"activates","sign":"activate","reference":"[35]"},{"source":"TNFRSF1A:TRAF2:RIPK1_kerat","target":"MAP3K5_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A:TRAF2:RIPK1_kerat","target":"MAP4K2_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A:TRAF2:RIPK1_kerat","target":"PAK1_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A_kerat","target":"PLC_kerat","interaction":"activates","sign":"activate","reference":"NetProTM"},{"source":"TNFRSF1A_kerat","target":"TNFRSF1A:NSMAF:GNB2L1_kerat","interaction":"forms complex","sign":"complex","reference":"NetProTM"},{"source":"TNFRSF1A_kerat","target":"TNFRSF1A:TRADD:FADD_kerat","interaction":"forms complex","sign":"complex","reference":"[35]"},{"source":"TNFRSF1A_kerat","target":"TNFRSF1A:TRAF2:RIPK1_kerat","interaction":"forms complex","sign":"complex","reference":"[35]"},{"source":"TP53_kerat","target":"ACTH_kerat","interaction":"increases expression","sign":"activate","reference":"[145]"},{"source":"TP53_kerat","target":"alpha_MSH_kerat","interaction":"increases expression","sign":"activate","reference":"[145]"},{"source":"TP53_kerat","target":"Apoptosis_kerat","interaction":"induces","sign":"activate","reference":"[146]"},{"source":"TP53_kerat","target":"DUSP1_kerat","interaction":"increases expression","sign":"activate","reference":"[147]"},{"source":"TP53_kerat","target":"GADD45A_kerat","interaction":"increases expression","sign":"activate","reference":"[148]"},{"source":"TP53_melan","target":"BBC3_melan","interaction":"increases expression","sign":"activate","reference":"[149]"},{"source":"TP53_melan","target":"HIF1A_melan","interaction":"increases expression","sign":"activate","reference":"NetProTM"},{"source":"TP53_melan","target":"TYR_melan","interaction":"decreases expression","sign":"inhibit","reference":"[148]"},{"source":"TP53_melan","target":"TYRP1_melan","interaction":"increases expression","sign":"activate","reference":"[150]"},{"source":"TPSAB1","target":"F2RL1_kerat","interaction":"activates","sign":"activate","reference":"[151]"},{"source":"Trypsin","target":"F2RL1_kerat","interaction":"activates","sign":"activate","reference":"[151]"},{"source":"TYR_melan","target":"DOPA_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"TYR_melan","target":"DOPAquinone_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"TYR_melan","target":"Eumelanin_melan","interaction":"Increases level","sign":"activate","reference":"[48]"},{"source":"TYR_melan","target":"Indole_5_6_quinone_carboxylic_acid_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"TYR_melan","target":"Indole_5_6_quinone_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"Tyrosine_melan","target":"DOPA_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"TYRP1_melan","target":"Indole_5_6_quinone_carboxylic_acid_melan","interaction":"catalysis","sign":"activate","reference":"[48]"},{"source":"USF1_melan","target":"ACTH_melan","interaction":"increases","sign":"activate","reference":"[92]"},{"source":"USF1_melan","target":"alpha_MSH_melan","interaction":"increases","sign":"activate","reference":"[92]"},{"source":"USF1_melan","target":"MC1R_melan","interaction":"increases","sign":"activate","reference":"[92]"},{"source":"UVA","target":"Lipid_Peroxidation_kerat","interaction":"induces","sign":"activate","reference":"[152]"},{"source":"UVA","target":"ROS_kerat","interaction":"induces","sign":"activate","reference":"[153]"},{"source":"UVA","target":"Singlet_oxygen_kerat","interaction":"increases level","sign":"activate","reference":"[136]"},{"source":"UVB","target":"FICZ_kerat","interaction":"increases level","sign":"activate","reference":"[5]"},{"source":"UVB","target":"Lipid_Peroxidation_kerat","interaction":"induces","sign":"activate","reference":"[154]"},{"source":"UVB","target":"SMPD2_kerat","interaction":"inhibits","sign":"inhibit","reference":"[88]"},{"source":"WNT5A","target":"FZD3_melan","interaction":"activates","sign":"activate","reference":"[68],[155]"}]};
+
+// === Boolean simulator core ===
+const nodeIds = data.nodes.map(n => n.id);
+const nodeIndex = new Map(nodeIds.map((id, i) => [id, i]));
+const N = nodeIds.length;
+
+// Build incoming-edge map: target -> [{source, sign}]
+const incoming = new Map(nodeIds.map(id => [id, []]));
+data.edges.forEach(e => {
+  const sign = e.sign === 'activate' ? 1 : (e.sign === 'inhibit' ? -1 : 1); // complex => activating
+  incoming.get(e.target).push({ source: e.source, sign });
+});
+
+// Sources with no incoming edges — only settable by user
+const noIncoming = new Set(nodeIds.filter(id => incoming.get(id).length === 0));
+
+function simulate({inputs = {}, knockouts = new Set(), forced = new Set(), async = false, maxSteps = 200}) {
+  // initial state: all nodes 0 except inputs
+  let state = {};
+  nodeIds.forEach(id => { state[id] = 0; });
+  Object.entries(inputs).forEach(([id, v]) => { state[id] = v; });
+  knockouts.forEach(id => { state[id] = 0; });
+  forced.forEach(id => { state[id] = 1; });
+
+  const history = [JSON.stringify(state)];
+  let attractor = null;
+  let stepsToAttractor = null;
+
+  if (async) {
+    // Asynchronous: pick a random non-clamped node each step
+    const updatable = nodeIds.filter(id => !knockouts.has(id) && !forced.has(id) && !noIncoming.has(id));
+    let stableCount = 0;
+    for (let step = 0; step < maxSteps * 10; step++) {
+      const id = updatable[Math.floor(Math.random() * updatable.length)];
+      const ins = incoming.get(id);
+      if (ins.length === 0) continue;
+      const score = ins.reduce((s, e) => s + e.sign * state[e.source], 0);
+      const newVal = score > 0 ? 1 : (score < 0 ? 0 : state[id]);
+      if (newVal !== state[id]) {
+        state[id] = newVal;
+        stableCount = 0;
+      } else {
+        stableCount++;
+        if (stableCount > updatable.length * 5) {
+          attractor = 'fixed (async)';
+          stepsToAttractor = step;
+          break;
+        }
+      }
+    }
+    if (!attractor) attractor = 'unstable/cycle';
+  } else {
+    // Synchronous
+    for (let step = 0; step < maxSteps; step++) {
+      const newState = {};
+      nodeIds.forEach(id => {
+        if (knockouts.has(id)) { newState[id] = 0; return; }
+        if (forced.has(id)) { newState[id] = 1; return; }
+        const ins = incoming.get(id);
+        if (ins.length === 0) { newState[id] = state[id]; return; }
+        const score = ins.reduce((s, e) => s + e.sign * state[e.source], 0);
+        newState[id] = score > 0 ? 1 : (score < 0 ? 0 : state[id]);
+      });
+      state = newState;
+      const key = JSON.stringify(state);
+      const prevIdx = history.indexOf(key);
+      if (prevIdx >= 0) {
+        const period = history.length - prevIdx;
+        attractor = period === 1 ? 'fixed point' : `cycle (period ${period})`;
+        stepsToAttractor = step + 1;
+        break;
+      }
+      history.push(key);
+    }
+    if (!attractor) { attractor = 'no convergence'; stepsToAttractor = maxSteps; }
+  }
+  return { state, attractor, steps: stepsToAttractor };
+}
+
+// === UI State ===
+let activeInputs = new Set();
+let knockouts = new Set();
+let forced = new Set();
+let lastBaseline = null;
+let lastPerturbed = null;
+let currentStates = null;  // for graph coloring
+
+// === Graph rendering (D3) ===
+const svg = d3.select('#graph');
+const tooltip = d3.select('#tooltip');
+let width = 0, height = 0;
+function resize() {
+  const rect = document.querySelector('main').getBoundingClientRect();
+  width = rect.width; height = rect.height;
+  svg.attr('viewBox', [0, 0, width, height]);
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+const defs = svg.append('defs');
+['activate', 'inhibit', 'complex', 'active-flow'].forEach(t => {
+  defs.append('marker')
+    .attr('id', 'arrow-' + t)
+    .attr('viewBox', '0 -5 10 10')
+    .attr('refX', 17).attr('refY', 0)
+    .attr('markerWidth', 6).attr('markerHeight', 6)
+    .attr('orient', 'auto')
+    .append('path')
+    .attr('d', t === 'inhibit' ? 'M0,-5L0,5L1,5L1,-5Z' : 'M0,-4L8,0L0,4')
+    .attr('fill', t === 'inhibit' ? '#f43f5e' : (t === 'active-flow' ? '#6ee0d6' : (t === 'complex' ? '#6b7a8f' : '#5e9a8f')));
+});
+
+const g = svg.append('g');
+const linkLayer = g.append('g');
+const nodeLayer = g.append('g');
+const labelLayer = g.append('g');
+
+const zoom = d3.zoom()
+  .scaleExtent([0.15, 5])
+  .on('zoom', (event) => {
+    g.attr('transform', event.transform);
+    labelLayer.selectAll('text').style('display', event.transform.k > 1.1 ? null : 'none');
+  });
+svg.call(zoom);
+document.getElementById('zoom-in').onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1.4);
+document.getElementById('zoom-out').onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 0.7);
+document.getElementById('zoom-reset').onclick = () => svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+
+const nodes = data.nodes.map(d => ({...d}));
+const links = data.edges.map(d => ({...d}));
+
+const adjacency = new Map();
+nodes.forEach(n => adjacency.set(n.id, { out: [], in: [] }));
+links.forEach(l => {
+  adjacency.get(l.source).out.push({id: l.target, sign: l.sign});
+  adjacency.get(l.target).in.push({id: l.source, sign: l.sign});
+});
+
+const nodeRadius = d => Math.max(5, 5 + Math.sqrt(d.edgeCount) * 1.6);
+
+const simulation = d3.forceSimulation(nodes)
+  .force('link', d3.forceLink(links).id(d => d.id).distance(55).strength(0.7))
+  .force('charge', d3.forceManyBody().strength(-180))
+  .force('center', d3.forceCenter(width/2, height/2))
+  .force('collide', d3.forceCollide().radius(d => nodeRadius(d) + 2));
+
+const link = linkLayer.selectAll('line')
+  .data(links).enter().append('line')
+  .attr('class', d => `edge-line ${d.sign}`)
+  .attr('stroke-width', 1)
+  .attr('marker-end', d => `url(#arrow-${d.sign})`);
+
+const node = nodeLayer.selectAll('circle')
+  .data(nodes).enter().append('circle')
+  .attr('class', 'node-circle')
+  .attr('r', nodeRadius)
+  .style('cursor', 'pointer')
+  .call(d3.drag().on('start', dragStart).on('drag', dragMove).on('end', dragEnd))
+  .on('mouseover', hoverNode)
+  .on('mouseout', unhover)
+  .on('click', clickNode);
+
+const labels = labelLayer.selectAll('text')
+  .data(nodes).enter().append('text')
+  .attr('class', 'node-label')
+  .attr('dy', d => -nodeRadius(d) - 4)
+  .text(d => d.label)
+  .style('display', 'none');
+
+simulation.on('tick', () => {
+  link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+  node.attr('cx', d => d.x).attr('cy', d => d.y);
+  labels.attr('x', d => d.x).attr('y', d => d.y);
+});
+
+function dragStart(event, d) {
+  if (!event.active) simulation.alphaTarget(0.3).restart();
+  d.fx = d.x; d.fy = d.y;
+}
+function dragMove(event, d) { d.fx = event.x; d.fy = event.y; }
+function dragEnd(event, d) {
+  if (!event.active) simulation.alphaTarget(0);
+}
+
+function colorForNode(d) {
+  if (knockouts.has(d.id)) return 'var(--off)';
+  if (forced.has(d.id)) return 'var(--on)';
+  if (currentStates && currentStates[d.id] === 1) return 'var(--on)';
+  if (currentStates && currentStates[d.id] === 0) return 'var(--off)';
+  // No simulation run yet — color by compartment
+  if (d.compartment === 'keratinocyte') return 'var(--kerat)';
+  if (d.compartment === 'melanocyte') return 'var(--melan)';
+  if (d.compartment === 'environment') return 'var(--env)';
+  return 'var(--other)';
+}
+function ringForNode(d) {
+  if (knockouts.has(d.id)) return { stroke: 'var(--ko)', width: 3 };
+  if (forced.has(d.id)) return { stroke: 'var(--forced)', width: 3 };
+  if (d.isPhenotype) return { stroke: 'var(--phenotype)', width: 2.5 };
+  return { stroke: 'rgba(255,255,255,0.15)', width: 1 };
+}
+
+function repaintNodes() {
+  node.attr('fill', colorForNode)
+      .attr('stroke', d => ringForNode(d).stroke)
+      .attr('stroke-width', d => ringForNode(d).width)
+      .classed('on-state', d => currentStates && currentStates[d.id] === 1);
+}
+function repaintEdges() {
+  if (!currentStates || !document.getElementById('show-flow').checked) {
+    link.classed('active-flow', false);
+    return;
+  }
+  link.classed('active-flow', d => {
+    const srcOn = currentStates[d.source.id || d.source] === 1;
+    return srcOn;
+  });
+}
+
+repaintNodes();
+
+// === Hover and tooltip ===
+function hoverNode(event, d) {
+  const inN = adjacency.get(d.id).in;
+  const outN = adjacency.get(d.id).out;
+  const connected = new Set([d.id, ...inN.map(x=>x.id), ...outN.map(x=>x.id)]);
+  node.classed('dim', n => !connected.has(n.id));
+  labels.classed('dim', n => !connected.has(n.id));
+  link.classed('dim', l => {
+    const sId = l.source.id || l.source;
+    const tId = l.target.id || l.target;
+    return sId !== d.id && tId !== d.id;
+  });
+
+  const stateStr = currentStates ?
+    (currentStates[d.id] === 1 ?
+      '<span style="color:var(--on)">● ON</span>' :
+      '<span style="color:var(--text-faint)">○ OFF</span>') :
+    '<span style="color:var(--text-faint)">not simulated</span>';
+
+  const flags = [];
+  if (knockouts.has(d.id)) flags.push('<span style="color:var(--ko)">knocked out</span>');
+  if (forced.has(d.id)) flags.push('<span style="color:var(--forced)">forced ON</span>');
+  if (d.isPhenotype) flags.push('<span style="color:var(--phenotype)">phenotype</span>');
+  if (d.essential) flags.push('<span style="color:var(--accent-2)">essential</span>');
+
+  tooltip.style('opacity', 1).html(`
+    <div class="tt-name">${d.id}</div>
+    <div class="tt-state">${stateStr} · in:${d.indegree} out:${d.outdegree}</div>
+    ${flags.length ? '<div style="margin-top:4px;font-size:11px;">' + flags.join(' · ') + '</div>' : ''}
+    <div style="margin-top:6px;font-size:11px;color:var(--text-faint);font-style:italic;">click to perturb</div>
+  `);
+  moveTooltip(event);
+}
+document.getElementById('graph').addEventListener('mousemove', moveTooltip);
+function moveTooltip(event) {
+  const rect = document.querySelector('main').getBoundingClientRect();
+  tooltip.style('left', (event.clientX - rect.left + 14) + 'px')
+         .style('top', (event.clientY - rect.top + 14) + 'px');
+}
+function unhover() {
+  node.classed('dim', false);
+  labels.classed('dim', false);
+  link.classed('dim', false);
+  tooltip.style('opacity', 0);
+}
+
+function clickNode(event, d) {
+  event.stopPropagation();
+  // Cycle through: normal → KO → forced ON → normal
+  if (knockouts.has(d.id)) {
+    knockouts.delete(d.id);
+    forced.add(d.id);
+  } else if (forced.has(d.id)) {
+    forced.delete(d.id);
+  } else {
+    knockouts.add(d.id);
+  }
+  updatePerturbationList();
+  repaintNodes();
+}
+
+// === Perturbation list UI ===
+function updatePerturbationList() {
+  const container = document.getElementById('perturbation-list');
+  if (knockouts.size === 0 && forced.size === 0) {
+    container.innerHTML = '<span class="action-prompt">No perturbations set. Click any node, or use search above.</span>';
+    return;
+  }
+  let html = '';
+  Array.from(knockouts).sort().forEach(id => {
+    html += `<span class="tag ko">⊗ ${id}<span class="x" data-id="${id}" data-type="ko">×</span></span>`;
+  });
+  Array.from(forced).sort().forEach(id => {
+    html += `<span class="tag forced">⊕ ${id}<span class="x" data-id="${id}" data-type="forced">×</span></span>`;
+  });
+  container.innerHTML = html;
+  container.querySelectorAll('.x').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      if (el.dataset.type === 'ko') knockouts.delete(id);
+      else forced.delete(id);
+      updatePerturbationList();
+      repaintNodes();
+    });
+  });
+}
+
+// === Input buttons ===
+document.querySelectorAll('.input-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.input;
+    if (activeInputs.has(id)) {
+      activeInputs.delete(id);
+      btn.classList.remove('active');
+    } else {
+      activeInputs.add(id);
+      btn.classList.add('active');
+    }
+  });
+});
+document.getElementById('clear-inputs').addEventListener('click', () => {
+  activeInputs.clear();
+  document.querySelectorAll('.input-btn').forEach(b => b.classList.remove('active'));
+});
+
+// === Search ===
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  if (!q) { searchResults.classList.remove('visible'); return; }
+  const matches = nodes.filter(n =>
+    n.id.toLowerCase().includes(q) || n.label.toLowerCase().includes(q)
+  ).slice(0, 15);
+  if (matches.length === 0) {
+    searchResults.classList.remove('visible'); return;
+  }
+  searchResults.innerHTML = matches.map(n => {
+    const swatch = n.compartment === 'keratinocyte' ? '#38bdf8' :
+                   n.compartment === 'melanocyte' ? '#818cf8' :
+                   n.compartment === 'environment' ? '#fbbf24' : '#5e9a8f';
+    return `<div class="search-result-item" data-id="${n.id}">
+      <span class="legend-swatch" style="width:8px;height:8px;background:${swatch}"></span>
+      <span style="color:var(--text)">${n.id}</span>
+    </div>`;
+  }).join('');
+  searchResults.classList.add('visible');
+  searchResults.querySelectorAll('.search-result-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const id = item.dataset.id;
+      // Cycle states
+      if (knockouts.has(id)) { knockouts.delete(id); forced.add(id); }
+      else if (forced.has(id)) { forced.delete(id); }
+      else { knockouts.add(id); }
+      updatePerturbationList();
+      repaintNodes();
+      // Pan to node
+      const t = nodes.find(n => n.id === id);
+      if (t && t.x != null) {
+        const transform = d3.zoomIdentity.translate(width/2 - t.x * 1.5, height/2 - t.y * 1.5).scale(1.5);
+        svg.transition().duration(500).call(zoom.transform, transform);
+      }
+    });
+  });
+});
+
+// === Compartment filter ===
+let activeCompartment = 'all';
+document.querySelectorAll('.compartment-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.compartment-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCompartment = btn.dataset.c;
+    const match = n => activeCompartment === 'all' || n.compartment === activeCompartment;
+    node.style('display', n => match(n) ? null : 'none');
+    labels.style('display', n => match(n) ? null : 'none');
+    link.style('display', l => (match(l.source) && match(l.target)) ? null : 'none');
+  });
+});
+
+// === RUN ===
+document.getElementById('run').addEventListener('click', () => {
+  if (activeInputs.size === 0 && knockouts.size === 0 && forced.size === 0) {
+    document.getElementById('status-bar').textContent = 'Set at least one input or perturbation before running.';
+    return;
+  }
+  const inputs = {};
+  activeInputs.forEach(id => inputs[id] = 1);
+  const async = document.getElementById('async-mode').checked;
+
+  // Run baseline (inputs only, no perturbation) for comparison
+  const baselineRes = simulate({inputs, knockouts: new Set(), forced: new Set(), async});
+  // Run perturbed
+  const perturbedRes = simulate({inputs, knockouts, forced, async});
+
+  lastBaseline = baselineRes;
+  lastPerturbed = perturbedRes;
+  currentStates = perturbedRes.state;
+
+  document.getElementById('sim-state').textContent = (knockouts.size || forced.size) ? 'Perturbed' : 'Baseline';
+  document.getElementById('sim-attractor').textContent = perturbedRes.attractor;
+  document.getElementById('sim-steps').textContent = perturbedRes.steps;
+
+  // Phenotype table
+  updatePhenotypeTable(baselineRes.state, perturbedRes.state);
+
+  document.getElementById('status-bar').innerHTML =
+    `Simulated · <strong>${activeInputs.size}</strong> input${activeInputs.size!==1?'s':''} · ` +
+    `<strong>${knockouts.size}</strong> KO · <strong>${forced.size}</strong> forced ON · ` +
+    `attractor: <strong>${perturbedRes.attractor}</strong>`;
+
+  repaintNodes();
+  repaintEdges();
+});
+
+function updatePhenotypeTable(baseline, perturbed) {
+  const phenotypeNodes = nodes.filter(n => n.isPhenotype);
+  const rows = phenotypeNodes.map(n => {
+    const b = baseline[n.id];
+    const p = perturbed[n.id];
+    let delta = '';
+    if (b === p) delta = '<span class="delta-arrow same">=</span>';
+    else if (b === 0 && p === 1) delta = '<span class="delta-arrow up">▲</span>';
+    else delta = '<span class="delta-arrow down">▼</span>';
+    return `<tr>
+      <td>${n.label.replace(/_/g, ' ')}</td>
+      <td>${n.id.endsWith('_kerat') ? 'kerat' : (n.id.endsWith('_melan') ? 'melan' : '')}</td>
+      <td><span class="status-pill ${p ? 'on' : 'off'}">${p ? 'ON' : 'OFF'}</span></td>
+      <td>${delta}</td>
+    </tr>`;
+  });
+  // Sort: changed first, then by label
+  const sortedRows = phenotypeNodes.map((n, i) => {
+    const changed = baseline[n.id] !== perturbed[n.id];
+    return { html: rows[i], changed, label: n.label };
+  }).sort((a, b) => (b.changed - a.changed) || a.label.localeCompare(b.label));
+  document.getElementById('phenotype-table').querySelector('tbody').innerHTML =
+    sortedRows.map(r => r.html).join('');
+}
+
+// Initialize phenotype table with all OFF (empty)
+updatePhenotypeTable(
+  Object.fromEntries(nodeIds.map(id => [id, 0])),
+  Object.fromEntries(nodeIds.map(id => [id, 0]))
+);
+</script>
+</body>
+</html>
