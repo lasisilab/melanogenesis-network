@@ -38,7 +38,13 @@ body {
   grid-template-rows: auto 1fr;
   grid-template-areas: "header header header" "left main right";
   height: 100vh;
+  transition: grid-template-columns 0.25s ease;
 }
+body.left-collapsed { grid-template-columns: 0 1fr 340px; }
+body.right-collapsed { grid-template-columns: 340px 1fr 0; }
+body.left-collapsed.right-collapsed { grid-template-columns: 0 1fr 0; }
+body.left-collapsed aside.left,
+body.right-collapsed aside.right { padding-left: 0; padding-right: 0; overflow: hidden; }
 header {
   grid-area: header;
   padding: 14px 24px 12px;
@@ -361,6 +367,25 @@ input[type="text"]:focus, select:focus { outline: none; border-color: var(--acce
   vertical-align: middle;
   margin-right: 6px;
 }
+.panel-toggle {
+  position: absolute;
+  top: 12px;
+  z-index: 20;
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.panel-toggle:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.panel-toggle.left { left: 10px; }
+.panel-toggle.right { right: 10px; }
 </style>
 </head>
 <body>
@@ -431,6 +456,8 @@ input[type="text"]:focus, select:focus { outline: none; border-color: var(--acce
 
 <main>
   <svg id="graph"></svg>
+  <button class="panel-toggle left" id="toggle-left" title="Hide controls panel">‹</button>
+  <button class="panel-toggle right" id="toggle-right" title="Hide readout panel">›</button>
   <div id="tooltip"></div>
   <div class="zoom-controls">
     <button id="zoom-in">+</button>
@@ -576,7 +603,34 @@ function resize() {
   svg.attr('viewBox', [0, 0, width, height]);
 }
 resize();
-window.addEventListener('resize', () => { resize(); });
+window.addEventListener('resize', () => { reflow(); });
+
+// re-measure the main area and re-center the force layout after a layout change
+function reflow() {
+  resize();
+  if (typeof simulation !== 'undefined') {
+    simulation.force('center', d3.forceCenter(width / 2, height / 2));
+    simulation.alpha(0.3).restart();
+  }
+}
+
+// collapsible side panels
+const toggleLeft = document.getElementById('toggle-left');
+const toggleRight = document.getElementById('toggle-right');
+toggleLeft.onclick = () => {
+  const collapsed = document.body.classList.toggle('left-collapsed');
+  toggleLeft.textContent = collapsed ? '›' : '‹';
+  toggleLeft.title = (collapsed ? 'Show' : 'Hide') + ' controls panel';
+};
+toggleRight.onclick = () => {
+  const collapsed = document.body.classList.toggle('right-collapsed');
+  toggleRight.textContent = collapsed ? '‹' : '›';
+  toggleRight.title = (collapsed ? 'Show' : 'Hide') + ' readout panel';
+};
+// reflow once the grid finishes animating so the graph fills the new space
+document.body.addEventListener('transitionend', (e) => {
+  if (e.propertyName === 'grid-template-columns') reflow();
+});
 
 const defs = svg.append('defs');
 ['activate', 'inhibit', 'complex', 'active-flow'].forEach(t => {
